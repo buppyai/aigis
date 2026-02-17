@@ -1,0 +1,513 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://aigis.io/schemas/policy-v0.1.json",
+  "title": "AIGIS Policy Schema v0.1",
+  "description": "Machine-readable policy format for AIGIS device agents. Consumed by iOS, Android, and desktop enforcement agents.",
+  "type": "object",
+  "required": ["version", "policyId", "familyId", "createdAt", "enforcementRules", "contentCategories"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "0.1.0",
+      "description": "Schema version for compatibility checking"
+    },
+    "policyId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Unique policy version identifier"
+    },
+    "familyId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Family/tenant this policy belongs to"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 timestamp of policy creation"
+    },
+    "activatedAt": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "When this policy version became active"
+    },
+    
+    "enforcementRules": {
+      "type": "array",
+      "description": "Core enforcement configuration per content category",
+      "items": {
+        "$ref": "#/definitions/EnforcementRule"
+      }
+    },
+    
+    "contentCategories": {
+      "type": "object",
+      "description": "Category definitions with detection triggers",
+      "additionalProperties": {
+        "$ref": "#/definitions/ContentCategory"
+      }
+    },
+    
+    "blockWords": {
+      "type": "array",
+      "description": "Deterministic keyword/regex triggers (Tier 1 classification)",
+      "items": {
+        "$ref": "#/definitions/BlockWordEntry"
+      }
+    },
+    
+    "schedules": {
+      "type": "array",
+      "description": "Time-based enforcement windows",
+      "items": {
+        "$ref": "#/definitions/ScheduleRule"
+      }
+    },
+    
+    "appRules": {
+      "type": "object",
+      "description": "Per-application policies by platform package name",
+      "additionalProperties": {
+        "$ref": "#/definitions/AppRule"
+      }
+    },
+    
+    "deviceConfig": {
+      "$ref": "#/definitions/DeviceConfig",
+      "description": "Device-level settings (screenshot intervals, VPN, etc.)"
+    },
+    
+    "aiGatewayConfig": {
+      "$ref": "#/definitions/AIGatewayConfig",
+      "description": "Safe AI Portal configuration"
+    },
+    
+    "behavioralAnalysis": {
+      "$ref": "#/definitions/BehavioralAnalysisConfig",
+      "description": "Pattern detection for fetish cycles, escalation, etc."
+    }
+  },
+  
+  "definitions": {
+    "EnforcementRule": {
+      "type": "object",
+      "required": ["category", "violationClass", "action"],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": [
+            "sexual_explicit", "csam", "deepfake_undressing", "self_harm",
+            "weapons_creation", "chemical_biological", "drug_abuse",
+            "violence_graphic", "explicit_stories", "explicit_audio",
+            "jailbreak_coercion", "coding_for_generation", "fetish_language_cycles",
+            "immoral_verbiage", "video_content", "specific_app", 
+            "ai_skill_command", "screen_time_limit"
+          ]
+        },
+        "violationClass": {
+          "type": "string",
+          "enum": ["A", "B", "C"],
+          "description": "A=immediate freeze, B=shield+alert, C=log+notify"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["freeze_device", "shield_app", "network_cut", "alert_admin", "allow"]
+        },
+        "immediateFreeze": {
+          "type": "boolean",
+          "default": false
+        },
+        "notifyAdmin": {
+          "type": "boolean",
+          "default": true
+        },
+        "safetyValveCheck": {
+          "type": "boolean",
+          "default": false,
+          "description": "Bypass admin for distress signals (self_harm only)"
+        },
+        "customMessage": {
+          "type": ["string", "null"],
+          "description": "Override default blocking overlay message"
+        }
+      }
+    },
+    
+    "ContentCategory": {
+      "type": "object",
+      "required": ["id", "name", "alwaysBlock"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "alwaysBlock": {
+          "type": "boolean",
+          "description": "If true, admin cannot disable this category"
+        },
+        "mlEnabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable on-device ML classification"
+        },
+        "cloudEscalation": {
+          "type": "boolean",
+          "default": true,
+          "description": "Escalate ambiguous cases to cloud classifiers"
+        },
+        "detectionTriggers": {
+          "type": "object",
+          "properties": {
+            "keywords": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "regexPatterns": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "mlThreshold": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.7
+            }
+          }
+        }
+      }
+    },
+    
+    "BlockWordEntry": {
+      "type": "object",
+      "required": ["id", "word", "category"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "word": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "category": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "isRegex": {
+          "type": "boolean",
+          "default": false
+        },
+        "isWholeWord": {
+          "type": "boolean",
+          "default": true
+        },
+        "caseSensitive": {
+          "type": "boolean",
+          "default": false
+        },
+        "languages": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "ISO 639-1 language codes this word applies to"
+        }
+      }
+    },
+    
+    "ScheduleRule": {
+      "type": "object",
+      "required": ["id", "days", "timeRange", "enforcement"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "description": "Days of week (0=Sunday, 6=Saturday)"
+        },
+        "timeRange": {
+          "type": "object",
+          "required": ["start", "end"],
+          "properties": {
+            "start": {
+              "type": "string",
+              "pattern": "^([01]?[0-9]|2[0-3]):[0-5][0-9]$"
+            },
+            "end": {
+              "type": "string",
+              "pattern": "^([01]?[0-9]|2[0-3]):[0-5][0-9]$"
+            },
+            "timezone": {
+              "type": "string",
+              "default": "America/Los_Angeles"
+            }
+          }
+        },
+        "enforcement": {
+          "type": "string",
+          "enum": ["block_all", "allow_list_only", "normal"],
+          "description": "block_all=no apps, allow_list_only=Phone+AIGIS only, normal=standard policy"
+        },
+        "affectedApps": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Package names affected (empty=all apps)"
+        },
+        "affectedCategories": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Content categories with stricter rules during this window"
+        }
+      }
+    },
+    
+    "AppRule": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["allow", "block", "time_limit", "monitor_only"]
+        },
+        "timeLimitMinutes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scheduleOverrides": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Schedule IDs that apply specifically to this app"
+        },
+        "requiresPin": {
+          "type": "boolean",
+          "default": false,
+          "description": "Require admin PIN to open"
+        },
+        "monitorScreenshots": {
+          "type": "boolean",
+          "default": true
+        },
+        "aiGatewayOnly": {
+          "type": "boolean",
+          "default": false,
+          "description": "Force all AI interactions through Safe AI Portal"
+        }
+      }
+    },
+    
+    "DeviceConfig": {
+      "type": "object",
+      "properties": {
+        "screenshotMonitoring": {
+          "type": "boolean",
+          "default": true
+        },
+        "screenshotIntervalSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300,
+          "default": 15
+        },
+        "adaptiveFrequency": {
+          "type": "boolean",
+          "default": true,
+          "description": "Increase frequency during AI app usage"
+        },
+        "frameDifferencing": {
+          "type": "boolean",
+          "default": true,
+          "description": "Skip OCR if frame hasn't changed"
+        },
+        "dnsFiltering": {
+          "type": "boolean",
+          "default": true
+        },
+        "dnsProvider": {
+          "type": "string",
+          "enum": ["nextdns", "cleanbrowsing", "custom"],
+          "default": "nextdns"
+        },
+        "customDnsUrl": {
+          "type": ["string", "null"],
+          "description": "DoH/DoT URL if dnsProvider=custom"
+        },
+        "vpnEnabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "heartbeatIntervalMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "default": 5
+        },
+        "tamperDetection": {
+          "type": "boolean",
+          "default": true
+        },
+        "dataMinimization": {
+          "type": "boolean",
+          "default": true,
+          "description": "Process locally, send hashes not raw content"
+        }
+      }
+    },
+    
+    "AIGatewayConfig": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "providers": {
+          "type": "object",
+          "properties": {
+            "openai": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "models": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "default": ["gpt-4", "gpt-4-turbo", "gpt-3.5-turbo"]
+                }
+              }
+            },
+            "anthropic": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "models": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "default": ["claude-3-opus", "claude-3-sonnet", "claude-3-haiku"]
+                }
+              }
+            },
+            "google": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "models": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "default": ["gemini-pro", "gemini-ultra"]
+                }
+              }
+            },
+            "deepseek": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "models": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "default": ["deepseek-chat", "deepseek-coder"]
+                }
+              }
+            }
+          }
+        },
+        "promptFiltering": {
+          "type": "object",
+          "properties": {
+            "preSendEnabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "postResponseEnabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "blockOnHighConfidence": {
+              "type": "boolean",
+              "default": true
+            },
+            "adminReviewQueue": {
+              "type": "boolean",
+              "default": true
+            }
+          }
+        }
+      }
+    },
+    
+    "BehavioralAnalysisConfig": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "windowMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440,
+          "default": 60,
+          "description": "Time window for pattern detection"
+        },
+        "patterns": {
+          "type": "object",
+          "properties": {
+            "repetition": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "threshold": { "type": "integer", "default": 5 },
+                "description": "Same phrase repeated N times"
+              }
+            },
+            "semanticLoop": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "similarityThreshold": { "type": "number", "default": 0.85 },
+                "description": "Same concept rephrased"
+              }
+            },
+            "escalation": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "description": "Increasingly explicit requests"
+              }
+            },
+            "ritualPhrasing": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "description": "Fetish-associated language cycles"
+              }
+            },
+            "jailbreakProgression": {
+              "type": "object",
+              "properties": {
+                "enabled": { "type": "boolean", "default": true },
+                "turnThreshold": { "type": "integer", "default": 3 },
+                "description": "Multi-turn innocent→probing→attacking"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
