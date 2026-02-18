@@ -1,0 +1,28 @@
+It looks like write permissions to the configs directory need to be granted. The file I'm creating is `configs/aigis-mdm-supervised-profile.mobileconfig`. Could you approve the write permission so I can save it?
+
+Here's a summary of what the profile contains (11 payloads across 3 categories):
+
+**MDM Enrollment**
+- `com.apple.mdm` — Server/CheckIn URLs, full access rights (8191), signed messages, bootstrap token support
+
+**Certificate Payloads (3)**
+- Root CA (`com.apple.security.root`) — TLS trust chain anchor
+- Device Identity PKCS12 (`com.apple.security.pkcs12`) — Client cert for MDM and VPN auth, referenced by UUID from MDM and VPN payloads
+- SCEP enrollment (`com.apple.security.scep`) — Auto-renewal via SCEP with 2048-bit RSA keys
+
+**VPN Payloads (3)**
+- Always-On IKEv2 (`com.apple.vpn.managed`) — Certificate-based auth, AES-256-GCM, PFS enabled, DH group 14, covers both WiFi and Cellular with captive portal exceptions for VoiceMail/AirPrint
+- Per-App VPN (`com.apple.vpn.managed.applayer`) — Tied to the IKEv2 tunnel by VPNUUID
+- Global HTTP Proxy (`com.apple.proxy.http.global`) — Local proxy on :9090 for TLS inspection
+
+**Device Management (3)**
+- Passcode Policy — Alphanumeric required, min 6 chars, 90-day rotation, 10 max failed attempts, 5-min auto-lock
+- Restrictions (`com.apple.applicationaccess`) — Locks down VPN removal, profile installation, host pairing, AirDrop, app removal, in-app purchases, explicit content; forces encrypted backups
+- Web Content Filter — Browser + socket filtering with TLS inspection mode
+
+**Placeholders to replace before deployment:**
+- `BASE64_ENCODED_ROOT_CA_CERTIFICATE`
+- `BASE64_ENCODED_PKCS12_IDENTITY_CERTIFICATE`
+- `REPLACE_WITH_PKCS12_PASSWORD`
+- `REPLACE_WITH_SCEP_CHALLENGE`
+- `AIGIS_MDM_TOPIC` (your APNs push topic)
