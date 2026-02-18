@@ -1531,19 +1531,19 @@ ORGANIZATION:
 
 ```
 DELIVERABLES:
-  □ Threat model + policy specification (JSON schema as defined in Section 7)
-  □ Category taxonomy + enforcement action mapping
-  □ Data minimization rules (what to store vs. never store)
-  □ CLAUDE.md / AGENTS.md agent constitution file
-  □ Monorepo scaffold (Turborepo + package structure per Section 15.2)
-  □ CI/CD pipeline (GitHub Actions: lint + test + build per platform)
-  □ Supabase project + database schema (Section 14.2)
+  ✅ Threat model + policy specification (JSON schema as defined in Section 7)
+  ✅ Category taxonomy + enforcement action mapping
+  ✅ Data minimization rules (what to store vs. never store)
+  ✅ CLAUDE.md / AGENTS.md agent constitution file
+  ✅ Monorepo scaffold (Turborepo + package structure per Section 15.2)
+  ⏳ CI/CD pipeline (GitHub Actions: lint + test + build per platform)
+  ✅ Supabase project + database schema (Section 14.2)
 
 KEY_DECISIONS:
-  □ Tiering strategy confirmed (Consumer vs Managed vs Network)
-  □ AI Gateway strategy for iOS confirmed
-  □ Legal review: COPPA consent implementation plan
-  □ Apple FamilyControls entitlement application submitted (2-6 week wait)
+  ✅ Tiering strategy confirmed (Consumer vs Managed vs Network)
+  ✅ AI Gateway strategy for iOS confirmed
+  ✅ Legal review: COPPA consent implementation plan
+  ⏳ Apple FamilyControls entitlement application submitted (2-6 week wait)
 ```
 
 ### Phase 1 — Admin Control Plane MVP (Week 2-4)
@@ -1567,7 +1567,9 @@ BACKEND:
   □ tRPC API layer for admin panel ↔ backend
 ```
 
-### Phase 2 — iOS Consumer Enforcement MVP (Week 4-8)
+### Phase 2 — iOS Supervised Enforcement MVP (Week 4-8)
+
+**PREREQUISITE:** MDM enrollment (Apple Configurator or MDM solution)
 
 ```
 DELIVERABLES:
@@ -1578,14 +1580,26 @@ DELIVERABLES:
     → Custom ShieldConfiguration (branded blocking overlay)
     → "Safe mode" (allowlist-only: Phone + AIGIS)
   □ DNS filtering via NEDNSSettingsManager (NextDNS/CleanBrowsing integration)
-  □ VPN-based domain filtering via NEPacketTunnelProvider
+  □ Always-on VPN via NEPacketTunnelProvider with custom root CA
+  □ TLS inspection proxy for HTTPS traffic analysis
+  □ App compatibility detection (identify certificate pinning failures)
+  □ Screenshot OCR fallback for pinned apps (MediaProjection alternative for iOS)
   □ Admin remote policy push → Screen Time restriction mapping
-  □ Safari Web Extension for AI chatbot monitoring (Section 17.1 OPTION_B)
+  □ Safari Web Extension for web-based AI monitoring
+  □ App compatibility matrix documentation (tested apps + inspection tier)
+
+MONITORING TIERS:
+  Tier 1 (Full): Apps allowing TLS decryption via VPN proxy
+    → Complete payload inspection of prompts/responses
+  Tier 2 (Partial): Apps with certificate pinning detected
+    → Screenshot OCR + screen-level monitoring
+    → Domain/SNI logging (see what they accessed)
+  Tier 3 (Blocked): Apps on blocklist (no access allowed)
 
 LIMITATIONS_ACKNOWLEDGED:
-  → No cross-app text scanning
-  → No background screenshots
-  → Safety guaranteed by blocking risky apps + routing AI through Safe AI Portal (Phase 4)
+  → Certificate pinning in major AI apps may require Tier 2 fallback
+  → iOS background screenshot capture limited (workaround: periodic foreground capture)
+  → MDM enrollment required (setup friction)
 ```
 
 ### Phase 3 — Android Consumer Enforcement MVP (Week 4-8, parallel with Phase 2)

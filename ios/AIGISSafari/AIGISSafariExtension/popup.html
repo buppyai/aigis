@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AIGIS - AI Guardian & Insight System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            width: 320px;
+            min-height: 400px;
+            background: #f5f5f7;
+            color: #1c1c1e;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        .status-card {
+            background: white;
+            margin: 12px;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .status-item:last-child {
+            border-bottom: none;
+        }
+        
+        .status-label {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .status-value {
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .status-value.active {
+            color: #34c759;
+        }
+        
+        .status-value.inactive {
+            color: #ff3b30;
+        }
+        
+        .controls {
+            background: white;
+            margin: 12px;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .control-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .control-item:last-child {
+            border-bottom: none;
+        }
+        
+        .control-label {
+            font-size: 14px;
+        }
+        
+        .control-description {
+            font-size: 12px;
+            color: #999;
+            margin-top: 2px;
+        }
+        
+        /* Toggle Switch */
+        .toggle {
+            position: relative;
+            width: 50px;
+            height: 30px;
+            background: #e5e5ea;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .toggle.active {
+            background: #34c759;
+        }
+        
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 26px;
+            height: 26px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .toggle.active::after {
+            transform: translateX(20px);
+        }
+        
+        .button {
+            display: block;
+            width: calc(100% - 24px);
+            margin: 12px;
+            padding: 12px;
+            background: #007aff;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .button:hover {
+            background: #0056d6;
+        }
+        
+        .button.danger {
+            background: #ff3b30;
+        }
+        
+        .button.danger:hover {
+            background: #d63029;
+        }
+        
+        .button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .info-section {
+            background: white;
+            margin: 12px;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .info-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #333;
+        }
+        
+        .info-text {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.4;
+        }
+        
+        .platforms-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        
+        .platform-tag {
+            background: #f0f0f5;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 16px;
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .log-container {
+            background: #1c1c1e;
+            color: #0f0;
+            font-family: 'SF Mono', monospace;
+            font-size: 11px;
+            padding: 12px;
+            margin: 12px;
+            border-radius: 8px;
+            max-height: 120px;
+            overflow-y: auto;
+            display: none;
+        }
+        
+        .log-container.visible {
+            display: block;
+        }
+        
+        .log-entry {
+            margin-bottom: 4px;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🛡️ AIGIS</h1>
+        <p>AI Guardian & Insight System</p>
+    </div>
+    
+    <div class="status-card">
+        <div class="status-item">
+            <span class="status-label">Connection Status</span>
+            <span id="connectionStatus" class="status-value inactive">Disconnected</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">AI Platform</span>
+            <span id="platformStatus" class="status-value">Not detected</span>
+        </div>
+        <div class="status-item">
+            <span class="status-label">Content Blocked</span>
+            <span id="blockStatus" class="status-value inactive">No</span>
+        </div>
+    </div>
+    
+    <div class="controls">
+        <div class="control-item">
+            <div>
+                <div class="control-label">Block Mode</div>
+                <div class="control-description">Blur and block AI content</div>
+            </div>
+            <div id="blockToggle" class="toggle"></div>
+        </div>
+        
+        <div class="control-item">
+            <div>
+                <div class="control-label">Monitor Mode</div>
+                <div class="control-description">Track AI conversations</div>
+            </div>
+            <div id="monitorToggle" class="toggle active"></div>
+        </div>
+        
+        <div class="control-item">
+            <div>
+                <div class="control-label">API Interception</div>
+                <div class="control-description">Capture API requests</div>
+            </div>
+            <div id="apiToggle" class="toggle active"></div>
+        </div>
+    </div>
+    
+    <button id="blockPageBtn" class="button danger">Block Current Page</button>
+    <button id="unblockPageBtn" class="button" style="display:none;">Unblock Page</button>
+    
+    <div class="info-section">
+        <div class="info-title">Monitored Platforms</div>
+        <div class="platforms-list">
+            <span class="platform-tag">ChatGPT</span>
+            <span class="platform-tag">Claude</span>
+            <span class="platform-tag">Gemini</span>
+            <span class="platform-tag">DeepSeek</span>
+        </div>
+    </div>
+    
+    <div id="logContainer" class="log-container"></div>
+    
+    <div class="footer">
+        AIGIS v1.0.0 • Protecting your AI interactions
+    </div>
+    
+    <script>
+        // State
+        let state = {
+            connected: false,
+            blockMode: false,
+            monitorMode: true,
+            apiMode: true,
+            currentTab: null
+        };
+        
+        // Elements
+        const connectionStatus = document.getElementById('connectionStatus');
+        const platformStatus = document.getElementById('platformStatus');
+        const blockStatus = document.getElementById('blockStatus');
+        const blockToggle = document.getElementById('blockToggle');
+        const monitorToggle = document.getElementById('monitorToggle');
+        const apiToggle = document.getElementById('apiToggle');
+        const blockPageBtn = document.getElementById('blockPageBtn');
+        const unblockPageBtn = document.getElementById('unblockPageBtn');
+        const logContainer = document.getElementById('logContainer');
+        
+        // Initialize
+        async function init() {
+            await loadState();
+            setupEventListeners();
+            updateUI();
+            
+            // Check current tab
+            const tabs = await browser.tabs.query({ active: true, currentWindow: true });
+            if (tabs.length > 0) {
+                checkTab(tabs[0]);
+            }
+        }
+        
+        // Load state from background
+        async function loadState() {
+            try {
+                const response = await browser.runtime.sendMessage({ type: 'GET_STATE' });
+                if (response) {
+                    state = { ...state, ...response };
+                }
+            } catch (e) {
+                console.error('Failed to load state:', e);
+            }
+        }
+        
+        // Setup event listeners
+        function setupEventListeners() {
+            blockToggle.addEventListener('click', () => {
+                state.blockMode = !state.blockMode;
+                updateToggleUI(blockToggle, state.blockMode);
+                sendPolicyUpdate();
+            });
+            
+            monitorToggle.addEventListener('click', () => {
+                state.monitorMode = !state.monitorMode;
+                updateToggleUI(monitorToggle, state.monitorMode);
+                sendPolicyUpdate();
+            });
+            
+            apiToggle.addEventListener('click', () => {
+                state.apiMode = !state.apiMode;
+                updateToggleUI(apiToggle, state.apiMode);
+                sendPolicyUpdate();
+            });
+            
+            blockPageBtn.addEventListener('click', async () => {
+                await browser.runtime.sendMessage({
+                    type: 'REQUEST_BLOCK',
+                    reason: 'User requested block'
+                });
+                state.blockMode = true;
+                updateUI();
+            });
+            
+            unblockPageBtn.addEventListener('click', async () => {
+                await browser.runtime.sendMessage({ type: 'REQUEST_UNBLOCK' });
+                state.blockMode = false;
+                updateUI();
+            });
+        }
+        
+        // Send policy update to background
+        async function sendPolicyUpdate() {
+            try {
+                await browser.runtime.sendMessage({
+                    type: 'SET_POLICY',
+                    policy: {
+                        blockMode: state.blockMode,
+                        monitorMode: state.monitorMode,
+                        apiMode: state.apiMode
+                    }
+                });
+            } catch (e) {
+                console.error('Failed to update policy:', e);
+            }
+        }
+        
+        // Update UI
+        function updateUI() {
+            updateToggleUI(blockToggle, state.blockMode);
+            updateToggleUI(monitorToggle, state.monitorMode);
+            updateToggleUI(apiToggle, state.apiMode);
+            
+            // Connection status
+            if (state.connected) {
+                connectionStatus.textContent = 'Connected';
+                connectionStatus.classList.remove('inactive');
+                connectionStatus.classList.add('active');
+            } else {
+                connectionStatus.textContent = 'Disconnected';
+                connectionStatus.classList.remove('active');
+                connectionStatus.classList.add('inactive');
+            }
+            
+            // Block status
+            if (state.blockMode) {
+                blockStatus.textContent = 'Yes';
+                blockStatus.classList.remove('inactive');
+                blockStatus.classList.add('active');
+                blockPageBtn.style.display = 'none';
+                unblockPageBtn.style.display = 'block';
+            } else {
+                blockStatus.textContent = 'No';
+                blockStatus.classList.remove('active');
+                blockStatus.classList.add('inactive');
+                blockPageBtn.style.display = 'block';
+                unblockPageBtn.style.display = 'none';
+            }
+        }
+        
+        function updateToggleUI(element, isActive) {
+            if (isActive) {
+                element.classList.add('active');
+            } else {
+                element.classList.remove('active');
+            }
+        }
+        
+        // Check if current tab is an AI platform
+        function checkTab(tab) {
+            state.currentTab = tab;
+            
+            const aiHosts = [
+                'chatgpt.com',
+                'chat.openai.com',
+                'claude.ai',
+                'gemini.google.com',
+                'chat.deepseek.com'
+            ];
+            
+            const detected = aiHosts.find(host => tab.url.includes(host));
+            
+            if (detected) {
+                const platformNames = {
+                    'chatgpt.com': 'ChatGPT',
+                    'chat.openai.com': 'ChatGPT',
+                    'claude.ai': 'Claude',
+                    'gemini.google.com': 'Gemini',
+                    'chat.deepseek.com': 'DeepSeek'
+                };
+                platformStatus.textContent = platformNames[detected] || detected;
+                platformStatus.classList.add('active');
+            } else {
+                platformStatus.textContent = 'Not detected';
+                platformStatus.classList.remove('active');
+            }
+        }
+        
+        // Start
+        init();
+    </script>
+</body>
+</html>

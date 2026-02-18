@@ -1,0 +1,62 @@
+{
+  "manifest_version": 2,
+  "default_locale": "en",
+  "permissions": [
+    "activeTab",
+    "nativeMessaging",
+    "*://chatgpt.com/*",
+    "*://claude.ai/*",
+    "*://gemini.google.com/*",
+    "*://chat.deepseek.com/*",
+    "*://chat.openai.com/*",
+    "*://*.openai.com/*",
+    "*://*.anthropic.com/*"
+  ],
+  "host_permissions": [
+    "*://chatgpt.com/*",
+    "*://claude.ai/*",
+    "*://gemini.google.com/*",
+    "*://chat.deepseek.com/*",
+    "*://chat.openai.com/*",
+    "*://*.openai.com/*",
+    "*://*.anthropic.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://chatgpt.com/*",
+        "*://claude.ai/*",
+        "*://gemini.google.com/*",
+        "*://chat.deepseek.com/*",
+        "*://chat.openai.com/*",
+        "*://*.openai.com/*",
+        "*://*.anthropic.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "background": {
+    "scripts": ["background.js"],
+    "persistent": true
+  },
+  "browser_action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "web_accessible_resources": [
+    "injected.js"
+  ]
+}
